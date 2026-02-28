@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DIAMOND-HUB-PRO | AI Content Strategy Center</title>
+    <style>
+        /* [CORE DESIGN] */
+        :root {
+            --neon-orange: #ff6600;
+            --deep-black: #050505;
+            --panel-gray: #121212;
+            --text-silver: #d1d1d1;
+            --accent-green: #00ff41;
+        }
+
+        body {
+            background-color: var(--deep-black);
+            color: var(--text-silver);
+            font-family: 'Consolas', 'Courier New', monospace;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            height: 95vh;
+            overflow-x: hidden;
+        }
+
+        .hub-header {
+            border-bottom: 2px solid var(--neon-orange);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            margin-bottom: 15px;
+        }
+
+        .hub-header h1 {
+            color: var(--neon-orange);
+            margin: 0;
+            font-size: 22px;
+            text-shadow: 0 0 10px rgba(255, 102, 0, 0.4);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 15px;
+            flex-grow: 1;
+        }
+
+        .panel {
+            background: var(--panel-gray);
+            border: 1px solid #222;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            position: relative;
+        }
+
+        .master-input-label {
+            color: var(--neon-orange);
+            font-size: 14px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        textarea {
+            background: #000;
+            color: var(--accent-green);
+            border: 1px solid #333;
+            border-radius: 3px;
+            padding: 12px;
+            flex-grow: 1;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            transition: opacity 0.3s;
+        }
+
+        textarea:focus { border-color: var(--neon-orange); }
+
+        .output-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: #222;
+            color: #888;
+            border: 1px solid #333;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 11px;
+            white-space: nowrap;
+            transition: 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--neon-orange);
+            color: #fff;
+            border-color: var(--neon-orange);
+        }
+
+        .btn-trigger {
+            background: var(--neon-orange);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            margin-top: 10px;
+            border-radius: 3px;
+        }
+
+        .terminal-logs {
+            background: #000;
+            border-top: 2px solid var(--neon-orange);
+            padding: 10px;
+            height: 100px;
+            margin-top: 15px;
+            font-size: 11px;
+            color: #888;
+            overflow-y: auto;
+        }
+
+        .log-entry { margin-bottom: 4px; }
+        .log-time { color: var(--neon-orange); }
+
+        @media (max-width: 768px) {
+            body { height: auto; overflow-y: auto; }
+            .main-grid { grid-template-columns: 1fr; }
+            .panel { min-height: 400px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="hub-header">
+        <h1>DIAMOND-HUB-PRO // NEURAL ENGINE V1.2</h1>
+        <div style="font-size: 12px;">STATUS: <span id="sysStatus" style="color: var(--accent-green);">ONLINE</span></div>
+    </div>
+
+    <div class="main-grid">
+        <div class="panel">
+            <div class="master-input-label">[ SOURCE_CONTENT_FEED ]</div>
+            <textarea id="masterInput" placeholder="Metni buraya yapıştırın..."></textarea>
+            <button class="btn-trigger" onclick="runNeuralEngine()">SİSTEMİ ATEŞLE (ACTIVATE HUB)</button>
+        </div>
+
+        <div class="panel">
+            <div class="output-tabs">
+                <button class="tab-btn active" onclick="switchTab('X')">X-FLOOD</button>
+                <button class="tab-btn" onclick="switchTab('INSTA')">INSTAGRAM</button>
+                <button class="tab-btn" onclick="switchTab('MAIL')">NEWSLETTER</button>
+                <button class="tab-btn" onclick="switchTab('C2')">C2-HUMANIZER</button>
+            </div>
+            <textarea id="outputArea" readonly placeholder="Sonuçlar..."></textarea>
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button class="btn-trigger" style="background:#333; flex:1;" onclick="copyOutput()">KOPYALA</button>
+                <button class="btn-trigger" style="background:#333; flex:1;" onclick="clearHub()">TEMİZLE</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="terminal-logs" id="logPanel"></div>
+
+    <script>
+        let currentModule = 'X';
+        const c2Vocab = { "yapmak": "ikame etmek", "etmek": "icra etmek", "iyi": "muazzam", "kötü": "elverişsiz", "önemli": "kritik", "fark": "distinksiyon", "bakmak": "tetkik etmek" };
+        
+        function addLog(msg) {
+            const panel = document.getElementById('logPanel');
+            panel.innerHTML += `<div class="log-entry"><span class="log-time">[${new Date().toLocaleTimeString()}]</span> > ${msg}</div>`;
+            panel.scrollTop = panel.scrollHeight;
+        }
+
+        function bootSequence() {
+            ["Neural Engine initialized.", "Security protocols: ACTIVE.", "System: READY."].forEach((m, i) => setTimeout(() => addLog(m), i * 400));
+        }
+
+        function switchTab(mod) {
+            currentModule = mod;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.innerText.includes(mod)));
+            addLog(`Module Switched: ${mod}`);
+            if(document.getElementById('masterInput').value) runNeuralEngine();
+        }
+
+        function applyRefinement(text) {
+            let res = text.replace(/\byapay zeka\b/g, "nöral mimari").replace(/\bstrateji\b/g, "metodoloji").replace(/\bproblem\b/g, "sorun");
+            if(res.length > 50 && !res.includes(",")) res = res.replace(".", ", üstelik bu durum oldukça kritik.");
+            return res;
+        }
+
+        function runNeuralEngine() {
+            const input = document.getElementById('masterInput').value;
+            const output = document.getElementById('outputArea');
+            if(!input) return addLog("CRITICAL ERROR: No input.");
+
+            let refined = applyRefinement(input);
+            let finalOutput = "";
+            let hookHeader = "";
+
+            if (currentModule === 'X') {
+                hookHeader = `🧵 [X-THREAD] KİMSE BAHSETMİYOR: Bu metodoloji her şeyi değiştirecek.\n💡 ÖZET: ${input.substring(0,35)}...`;
+                const sentences = refined.match(/[^\.!\?]+[\.!\?]+/g) || [refined];
+                let flood = [], current = "", count = 1;
+                sentences.forEach(s => {
+                    if ((current + s).length < 240) current += s + " ";
+                    else { flood.push(`${count}/ ${current.trim()}`); current = s + " "; count++; }
+                });
+                if (current) flood.push(`${count}/ ${current.trim()}`);
+                finalOutput = flood.join("\n\n---\n\n");
+            } 
+            else if (currentModule === 'INSTA') {
+                hookHeader = `🔥 VİZYON 2026: Sektördeki bu kritik detayı fark ettiniz mi?\n💎 Diamond Lab Insights`;
+                finalOutput = `[ CAPTION ]\n\n${refined}\n\n---\n#Innovation #Strategy #DiamondLab`;
+            } 
+            else if (currentModule === 'MAIL') {
+                hookHeader = `📧 KONU: Stratejik Metodoloji Hakkında Bilgilendirme`;
+                finalOutput = `SAYIN İLGİLİ,\n\n${refined}\n\nSaygılarımızla,\nDiamond Lab Hub Team`;
+            } 
+            else if (currentModule === 'C2') {
+                hookHeader = `🧠 [C2 HUMANIZER] Akademik Linguistik Yükseltme Uygulandı.`;
+                let u = input.toLowerCase();
+                Object.keys(c2Vocab).forEach(k => u = u.replace(new RegExp(k, "g"), c2Vocab[k]));
+                finalOutput = u;
+            }
+
+            output.style.opacity = "0.3";
+            setTimeout(() => {
+                output.value = `${hookHeader}\n\n----------\n\n${finalOutput}`;
+                output.style.opacity = "1";
+                addLog(`Success: Optimized for ${currentModule}.`);
+            }, 500);
+        }
+
+        function copyOutput() { document.getElementById('outputArea').select(); document.execCommand('copy'); addLog("Copied."); }
+        function clearHub() { document.getElementById('masterInput').value = ""; document.getElementById('outputArea').value = ""; addLog("Cleared."); }
+        window.onload = bootSequence;
+    </script>
+</body>
+</html>
